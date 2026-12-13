@@ -187,7 +187,7 @@ img.ava{object-fit:cover}
  border-top:1px solid var(--line-soft);padding:8px 26px 8px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .cta-dock .cta{display:block;width:min(880px,100%);padding:14px 18px;font-size:16.5px}
 .cta-dock .start-hint{text-align:center;margin:1px auto 0;width:min(880px,100%)}
-#landing.screen{padding-bottom:162px}
+#landing.screen{bottom:40px;padding-bottom:122px}
 .cta{display:block;width:100%;font:400 18px/1 var(--serif);letter-spacing:.07em;text-transform:uppercase;
  text-align:center;padding:19px 24px;background:var(--amber);border:0;border-radius:var(--radius);
  color:#fdf8ee;cursor:pointer;transition:background .18s;box-shadow:none}
@@ -434,9 +434,37 @@ body.screen-chat .rate-fab{bottom:104px}
 #compose #nextBtn{flex:0 0 auto;width:auto;min-width:0;margin:0;padding-left:14px;padding-right:14px}
 #compose input{flex:1 1 0;width:0;min-width:0}
 #compose button[type="submit"]{flex:0 0 auto;width:auto;margin:0}
-.screen--chat #compose{width:min(380px,100%);align-self:center;box-sizing:border-box;gap:8px;padding-left:10px;padding-right:10px}
+.screen--chat #compose{width:min(880px,100%);align-self:center;box-sizing:border-box;gap:8px;padding-left:10px;padding-right:10px}
 .rate-fab[hidden]{display:none}
+.screen.screen--chat{background:var(--bg)}
+.screen--chat .chat-head,.screen--chat #compose{background:var(--bg);backdrop-filter:none}
+.screen--chat #compose{border-top:1px solid var(--line-soft)}
+.screen--chat #input{background:#fffdf7}
+/* phones: compact artist grid so the whole home screen fits without scrolling */
+@media (max-width:600px){
+  #landing.screen{padding:8px 14px 92px}
+  #landing .hero{gap:8px}
+  #landing .masthead{flex-direction:row;align-items:center;justify-content:space-between;padding:5px 2px;margin:0}
+  #landing .mh-line{font-size:11px}
+  #landing .online-strip{margin:0}
+  #landing .store-title{font-size:clamp(22px,7vw,30px);margin:0}
+  #landing .artist-search input{padding:10px 14px;font-size:16px}
+  #landing .cover-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;margin:0}
+  #landing .cover-grid *{min-width:0}
+  #landing .cover-grid [class*="genre"]{display:none}
+  #landing .cover-grid [class*="name"]{font-size:10px;line-height:1.2;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #landing .mood-label{margin:2px 0 0}
+  #landing .mood-row{gap:2px 10px;padding:4px 0;margin:0;justify-content:flex-start}
+  #landing .mood-row .pill{font-size:13px;padding:3px 0}
+  #landing .gate{padding:8px 52px 8px 10px;font-size:11px;line-height:1.4}
+  .cta-dock{padding:6px 14px 5px;bottom:28px}
+  .cta-dock .cta{padding:12px}
+  #landing.screen{bottom:28px}
+  .eqbars{height:28px}
+  .screen.screen--chat{bottom:28px}
+}
 </style>
+
 </head>
 <body>
 
@@ -649,7 +677,7 @@ body.screen-chat .rate-fab{bottom:104px}
   <div id="messages" role="log" aria-live="polite"></div>
 
   <form id="compose" class="compose">
-    <button type="button" id="nextBtn" class="cta small" title="find a new stranger">next</button>
+    <button type="button" id="nextBtn" class="cta small" title="leave this chat and go home">next</button>
     <input id="input" maxlength="500" autocomplete="off" placeholder="type your transmission…" aria-label="message">
     <button type="submit" class="cta small">send</button>
   </form>
@@ -1755,7 +1783,7 @@ $('startBtn').addEventListener('click', () => {
   flavor();
 });
 
-$('cancelBtn').addEventListener('click', () => {
+function leaveToHome() {
   clearTimeout(openT); clearTimeout(flavorT);
   clearInterference();
   stopNotes();
@@ -1770,7 +1798,8 @@ $('cancelBtn').addEventListener('click', () => {
   Spectrum.set('idle');
   AudioFX.quiet();
   document.title = 'freq — the artist frequency';
-});
+}
+$('cancelBtn').addEventListener('click', leaveToHome);
 
 /* ============ navigation ============ */
 function goGallery() {
@@ -2110,7 +2139,8 @@ $('input').addEventListener('input', () => {
   typeT = setTimeout(() => socket.emit('typing', false), 1600);
 });
 
-$('nextBtn').addEventListener('click', () => { if (state === 'chat') socket.emit('next'); });
+// skip: end this chat and go back to the home screen
+$('nextBtn').addEventListener('click', () => { if (state === 'chat') { $('modal').hidden = true; leaveToHome(); } });
 $('blockBtn').addEventListener('click', () => { if (state === 'chat') socket.emit('block'); });
 
 /* report modal */
