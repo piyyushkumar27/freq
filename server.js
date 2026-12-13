@@ -292,14 +292,23 @@ const SONG_TTL = 60 * 60 * 1000;
 async function findSong(id, name) {
   const famous = FAMOUS_ARTISTS.find((x) => (id && x.id === id) || x.name.toLowerCase() === name.toLowerCase());
   const artistId = /^\d{1,15}$/.test(id) ? id : (famous && famous.id);
-  const url = artistId
-    ? 'https://itunes.apple.com/lookup?id=' + artistId + '&entity=song&limit=50'
-    : 'https://itunes.apple.com/search?media=music&entity=song&attribute=artistTerm&limit=25&term=' + encodeURIComponent(name);
-  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw new Error('itunes responded ' + r.status);
-  const data = await r.json();
-  const tracks = (data.results || []).filter((t) => t && t.previewUrl && t.trackName &&
-    (artistId || String(t.artistName).toLowerCase() === name.toLowerCase()));
+  // search results come back roughly most popular first, so the well-known songs lead.
+  // The plain artist lookup is only a fallback: it isn't ordered by popularity.
+  const get = async (url) => {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error('itunes responded ' + r.status);
+    return (await r.json()).results || [];
+  };
+  const lower = name.toLowerCase();
+  const byThem = (t) => t && t.previewUrl && t.trackName &&
+    !/karaoke|instrumental|tribute|remix|lo-?fi|slowed|reverb|cover version/i.test(t.trackName + ' ' + (t.collectionName || '')) &&
+    ((artistId && String(t.artistId) === artistId) ||
+     String(t.artistName).toLowerCase().split(/\s*(?:,|&| feat\.? )\s*/).includes(lower) ||
+     String(t.artistName).toLowerCase() === lower);
+  let tracks = (await get('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(name))).filter(byThem);
+  if (!tracks.length && artistId) {
+    tracks = (await get('https://itunes.apple.com/lookup?id=' + artistId + '&entity=song&limit=50')).filter(byThem);
+  }
   const wanted = famous && famous.song ? famous.song.toLowerCase() : null;
   // the listed title first, then the rest; the same song is often on several albums
   if (wanted) tracks.sort((a, b) => b.trackName.toLowerCase().startsWith(wanted) - a.trackName.toLowerCase().startsWith(wanted));
