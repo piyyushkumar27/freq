@@ -1,0 +1,22 @@
+{
+  "name": "stranger-chat",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node smoke-test.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.19.2",
+    "geoip-lite": "^1.4.10",
+    "multer": "^2.5.0",
+    "socket.io": "^4.7.5"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "description": "freq — the artist frequency. Anonymous artist-centric chat + gallery.",
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

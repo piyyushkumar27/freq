@@ -1,0 +1,10 @@
+node_modules
+data
+*.log
+.git
+.gitignore
+Dockerfile
+.dockerignore
+railway.toml
+DEPLOY.md
+smoke-test.js
