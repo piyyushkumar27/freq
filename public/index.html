@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f0e6">
 <meta name="description" content="freq — the artist frequency. Tune into artists on air, browse the gallery, or go live yourself.">
 <title>freq — who are you listening to?</title>
@@ -35,8 +35,7 @@ body{margin:0;color:var(--text);font:15.5px/1.6 var(--sans);overflow:hidden;
 #grain{position:fixed;inset:-60%;width:220%;height:220%;pointer-events:none;z-index:40;opacity:.055;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-.screen{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;padding:26px 26px 82px}
-#tuning{align-content:center;place-items:center}
+.screen{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;display:grid;place-items:center;padding:26px 26px 82px}
 
 /* ============ bottom equalizer bars — own strip below the CTA, never over content ============ */
 .eqbars{position:fixed;left:0;right:0;bottom:0;height:40px;z-index:0;display:flex;align-items:flex-end;
@@ -48,6 +47,47 @@ body{margin:0;color:var(--text);font:15.5px/1.6 var(--sans);overflow:hidden;
 .eqbars.live i{opacity:.85}
 .eqbars.frozen i{animation-play-state:paused;opacity:.26}
 @media (prefers-reduced-motion:reduce){.eqbars i{animation:none !important;transform:scaleY(var(--hi,.4))}}
+
+/* ============ rate freq — floating feedback chip (bottom-right) ============ */
+.rate-fab{position:fixed;right:12px;bottom:150px;z-index:8;display:inline-flex;align-items:center;gap:7px;
+ background:var(--panel);border:1.5px solid var(--line);color:var(--text);border-radius:var(--radius);
+ padding:9px 13px;font:600 12px var(--sans);letter-spacing:.02em;cursor:pointer;
+ transition:border-color .15s,color .15s,transform .15s}
+.rate-fab svg{color:var(--amber);flex:none}
+.rate-fab:hover{border-color:var(--amber);color:var(--amber);transform:translateY(-2px)}
+
+.feedback-box{position:fixed;right:12px;bottom:196px;z-index:9;width:min(320px,calc(100vw - 24px));
+ max-height:min(430px,72vh);overflow:auto;background:var(--panel);border:1.5px solid var(--line);
+ border-radius:var(--radius);padding:14px 14px 12px;display:flex;flex-direction:column;gap:11px;
+ box-shadow:0 1px 0 var(--line-soft);text-align:left}
+.feedback-box[hidden]{display:none}
+body.screen-chat .rate-fab{bottom:64px}
+body.screen-chat .feedback-box{bottom:110px}
+.fb-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fb-title{font:400 21px/1 var(--serif);text-transform:uppercase;letter-spacing:.01em;margin:0;color:var(--text)}
+.fb-x{background:none;border:0;border-radius:var(--radius);width:30px;height:30px;display:grid;place-items:center;
+ color:var(--muted);cursor:pointer;transition:color .15s}
+.fb-x:hover{color:var(--text)}
+.fb-form{display:flex;flex-direction:column;gap:11px}
+.fb-form[hidden]{display:none}
+.fb-stars{display:flex;gap:2px;justify-content:center;padding:4px 0 0}
+.fb-star{background:none;border:0;padding:4px;cursor:pointer;color:var(--line);transition:color .12s,transform .12s;border-radius:var(--radius)}
+.fb-star svg{width:30px;height:30px;fill:transparent;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;display:block}
+.fb-star.on{color:var(--amber)}
+.fb-star.on svg{fill:var(--amber)}
+.fb-star:hover{transform:scale(1.18)}
+#fbComment{width:100%;resize:none;background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);
+ padding:10px 11px;font:400 13px/1.5 var(--sans);color:var(--text);outline:none}
+#fbComment:focus{border-color:var(--amber)}
+.fb-error{font:500 12px/1.5 var(--sans);color:var(--amber);margin:0}
+.fb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fb-count{font:400 11px var(--mono);color:var(--muted)}
+.fb-actions{display:flex;gap:8px}
+.fb-thanks{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 8px 10px}
+.fb-thanks[hidden]{display:none}
+.fb-tick{width:38px;height:38px;border-radius:50%;background:var(--amber);display:grid;place-items:center}
+.fb-thanks-title{font:400 19px/1.2 var(--serif);text-transform:uppercase;margin:6px 0 0;color:var(--text)}
+.fb-thanks-sub{font:400 12px var(--sans);color:var(--muted);margin:0 0 10px}
 
 /* ============ landing — a record store aisle ============ */
 .hero{width:min(880px,100%);text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:2px 2px}
@@ -104,7 +144,7 @@ img.ava{object-fit:cover}
 .cover-cell.on .sleeve{transform:translate(-5%,5%);outline:2px solid var(--amber);outline-offset:-2px}
 .cover-cell.on .vinyl{transform:translate(46%,-13%) rotate(30deg)}
 @media (max-width:700px) and (min-width:561px){ .cover-grid > .cover-cell:nth-child(5n).on .vinyl{transform:translate(-46%,-13%) rotate(-30deg)} }
-@media (max-width:560px){ .cover-grid > .cover-cell:nth-child(5n).on .vinyl{transform:translate(-46%,-13%) rotate(-30deg)} }
+@media (max-width:560px){ .cover-grid > .cover-cell:nth-child(2n).on .vinyl{transform:translate(-46%,-13%) rotate(-30deg)} }
 .cell-tick{position:absolute;top:-10px;right:-10px;z-index:7;width:28px;height:28px;border-radius:50%;
  background:var(--amber);border:2px solid var(--bg);display:none;place-items:center}
 .cover-cell.on .cell-tick{display:grid}
@@ -163,9 +203,9 @@ img.ava{object-fit:cover}
 .icon{padding:9px 11px;display:inline-flex;align-items:center}
 .foot{display:none}
 
-.nowplaying{display:inline-flex;align-items:center;gap:7px;font:600 9px var(--mono);letter-spacing:.16em;
- text-transform:uppercase;color:var(--muted);border:1.5px solid var(--line-soft);background:var(--panel);
- border-radius:var(--radius);padding:5px 12px;white-space:nowrap;max-width:210px;overflow:hidden}
+.nowplaying{display:inline-flex;align-items:center;gap:7px;font:500 9px var(--mono);letter-spacing:.16em;
+ text-transform:uppercase;color:var(--amber-soft);border:1px solid rgba(226,166,83,.22);background:rgba(226,166,83,.06);
+ border-radius:999px;padding:5px 12px;white-space:nowrap;max-width:210px;overflow:hidden}
 .np-bars{display:inline-flex;align-items:flex-end;gap:2px;height:10px;flex:none}
 .np-bars i{width:2px;background:var(--amber);border-radius:1px;animation:np 1.1s ease-in-out infinite}
 .np-bars i:nth-child(2){animation-delay:.22s}.np-bars i:nth-child(3){animation-delay:.44s}
@@ -185,44 +225,47 @@ img.ava{object-fit:cover}
 .log .gold{color:var(--amber)}
 
 /* ============ chat — a quiet room on the radio ============ */
-.screen--chat{display:flex;flex-direction:column;align-items:stretch;padding:0 0 40px;overflow:hidden;background:transparent}
+.screen--chat{display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative;
+ background:radial-gradient(760px 420px at 50% 118%,rgba(226,166,83,.06),transparent 62%),var(--bg)}
 .chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
- padding:12px 18px;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);background:var(--bg)}
+ padding:12px 18px;border-bottom:1px solid var(--line-soft);
+ background:rgba(19,16,12,.78);backdrop-filter:blur(14px)}
 .head-left{display:flex;align-items:center;gap:11px;min-width:0}
-.channel{font:600 12.5px var(--mono);color:var(--text);letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.channel{font:500 12.5px var(--mono);color:var(--amber);letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .eq{display:inline-flex;align-items:flex-end;gap:2.5px;height:13px}
 .eq span{width:2.5px;background:var(--teal);opacity:.85;border-radius:1px;height:30%;animation:eq 2.6s ease-in-out infinite}
 .eq span:nth-child(2){animation-delay:.35s}.eq span:nth-child(3){animation-delay:.7s}
 .eq span:nth-child(4){animation-delay:1.05s}.eq span:nth-child(5){animation-delay:1.4s}
 @keyframes eq{0%,100%{height:22%;opacity:.6}50%{height:72%;opacity:1}}
 .eq.hot span{background:var(--amber);animation-duration:.6s}
-.meta{font:500 10px var(--mono);color:var(--muted);letter-spacing:.08em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta{font:400 10px var(--mono);color:var(--dim);letter-spacing:.1em;font-variant-numeric:tabular-nums}
 .head-right{display:flex;gap:8px;align-items:center}
 #messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:24px clamp(16px,4.5vw,34px);
- scrollbar-width:thin;scrollbar-color:rgba(23,19,16,.35) transparent}
+ scrollbar-width:thin;scrollbar-color:#332e25 transparent}
 #messages::-webkit-scrollbar{width:8px}
-#messages::-webkit-scrollbar-thumb{background:rgba(23,19,16,.32);border-radius:4px}
+#messages::-webkit-scrollbar-thumb{background:#332e25;border-radius:4px}
 .m{max-width:74%;padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere;
  animation:rise .3s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.m.you{align-self:flex-end;background:var(--panel);
- border:1.5px solid var(--line);border-bottom-right-radius:4px;color:var(--text)}
-.m.them{align-self:flex-start;background:var(--panel-2);
- border:1.5px solid var(--line-soft);border-bottom-left-radius:4px;color:var(--text)}
-.m.sys{align-self:center;background:none;border:0;padding:3px 8px;font:500 9.5px var(--mono);
- letter-spacing:.22em;text-transform:uppercase;color:var(--muted);max-width:100%;text-align:center}
+.m.you{align-self:flex-end;background:linear-gradient(180deg,#2c251a,#262019);
+ border:1px solid rgba(226,166,83,.22);border-bottom-right-radius:6px;color:#f2ecdf;
+ box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.m.them{align-self:flex-start;background:linear-gradient(180deg,#18201c,#141b18);
+ border:1px solid rgba(111,186,168,.2);border-bottom-left-radius:6px;color:#deebe4;
+ box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.m.sys{align-self:center;background:none;border:0;padding:3px 8px;font:400 9.5px var(--mono);
+ letter-spacing:.22em;text-transform:uppercase;color:var(--dim);max-width:100%;text-align:center}
 .m.gold{color:var(--amber-soft)}
 .m.warn{color:var(--warn)}
 .prompt{align-self:center;max-width:90%;margin:10px 0;padding:14px 20px;
- border:1.5px dashed var(--line-soft);background:var(--panel);border-radius:var(--radius);text-align:center;animation:rise .3s var(--ease)}
-.prompt span{display:block;font:600 9px var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--amber-soft);margin-bottom:7px}
+ border:1px dashed rgba(226,166,83,.3);background:rgba(226,166,83,.04);border-radius:16px;text-align:center;animation:rise .3s var(--ease)}
+.prompt span{display:block;font:500 9px var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--amber);margin-bottom:7px}
 .prompt em{font:italic 400 18px/1.5 var(--serif);color:var(--text)}
 .compose{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));
- border-top:1.5px solid var(--line);background:var(--bg)}
-.compose .cta{width:auto;flex:none}
-#input{flex:1;min-width:0;font:16px var(--sans);background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);
- padding:13px 17px;color:var(--text);outline:none;transition:border-color .2s}
-#input:focus{border-color:var(--amber)}
+ border-top:1px solid var(--line-soft);background:rgba(18,15,12,.85);backdrop-filter:blur(14px)}
+#input{flex:1;font:15px var(--sans);background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+ padding:13px 17px;color:var(--text);outline:none;transition:all .2s}
+#input:focus{border-color:rgba(226,166,83,.45);box-shadow:0 0 0 4px rgba(226,166,83,.07)}
 #input::placeholder{color:var(--dim)}
 
 /* ============ interference — drift, not violence ============ */
@@ -245,15 +288,15 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 #noteField{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .5s}
 #noteField.quiet{opacity:.1}
 .chat-head,#messages,.compose{position:relative;z-index:1}
-.float-note{position:absolute;bottom:-48px;color:var(--amber);opacity:0;user-select:none;
- animation:noteRise var(--dur,12s) linear forwards;will-change:transform}
+.float-note{position:absolute;bottom:-48px;color:var(--amber-soft);opacity:0;user-select:none;
+ text-shadow:0 0 18px rgba(242,205,143,.4);animation:noteRise var(--dur,12s) linear forwards;will-change:transform}
 @keyframes noteRise{0%{transform:translate(0,0) rotate(-7deg);opacity:0}
  14%{opacity:.5} 74%{opacity:.3}
  100%{transform:translate(var(--sway,26px),-118vh) rotate(11deg);opacity:0}}
 
 /* ============ ended — the room goes dark ============ */
 .ended{position:absolute;inset:0;display:grid;place-items:center;z-index:5;
- background:rgba(14,12,10,.66);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:fade .5s ease}
+ background:rgba(14,12,10,.66);backdrop-filter:blur(16px);animation:fade .5s ease}
 @keyframes fade{from{opacity:0}}
 .ended-card{text-align:center;padding:22px}
 .ended-title{font:500 12px var(--mono);letter-spacing:.4em;text-transform:uppercase;color:var(--amber-soft);margin:0 0 12px;padding-left:.4em}
@@ -264,12 +307,12 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 
 /* ============ international — flags & home places ============ */
 .flag{display:inline-flex;line-height:0;vertical-align:-1px;border-radius:2px;overflow:hidden;flex:none}
-.flag svg{display:block;border:1px solid rgba(23,19,16,.28);border-radius:2px}
+.flag svg{display:block;border:1px solid rgba(238,228,212,.16);border-radius:2px}
 .pf.flag svg{width:16px;height:11px}
 .work-artist{display:inline-flex;align-items:center;gap:5px}
 .pHandle{display:inline-flex;align-items:center;gap:7px}
 .country-banner{display:flex;align-items:center;gap:10px;padding:11px 20px;flex:none;
- background:var(--panel);border-bottom:1px solid var(--line-soft);
+ background:rgba(226,166,83,.06);border-bottom:1px solid var(--line-soft);
  font:400 12px var(--mono);color:var(--muted);letter-spacing:.05em;z-index:1}
 .country-banner .flag svg{width:16px;height:11px}
 
@@ -309,7 +352,7 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 @keyframes blink{0%,100%{opacity:.55}50%{opacity:1}}
 .pcard .cta{margin-bottom:20px}
 .postcard-block{border-top:1px solid var(--line-soft);padding-top:20px;text-align:left}
-#postcardText,#reportText{width:100%;font:400 16px/1.6 var(--mono);background:var(--panel-2);border:1px solid var(--line);
+#postcardText,#reportText{width:100%;font:400 13px/1.6 var(--mono);background:var(--panel-2);border:1px solid var(--line);
  border-radius:12px;color:var(--text);padding:12px 14px;resize:vertical;outline:none;margin-bottom:12px;transition:all .2s}
 #postcardText:focus,#reportText:focus{border-color:rgba(226,166,83,.45);box-shadow:0 0 0 4px rgba(226,166,83,.07)}
 
@@ -318,13 +361,13 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 .chip:hover{color:var(--text)}
 .chip.on{background:linear-gradient(180deg,#f0bd6a,#dda04c);border-color:transparent;color:#241505;font-weight:500}
 .auth-form{display:flex;flex-direction:column;gap:12px;text-align:left}
-.auth-form input,.auth-form select,.auth-form textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;font:16px var(--sans);outline:none;transition:all .2s}
-.auth-form textarea{font:16px/1.6 var(--mono);resize:vertical}
+.auth-form input,.auth-form select,.auth-form textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;font:14px var(--sans);outline:none;transition:all .2s}
+.auth-form textarea{font:13px/1.6 var(--mono);resize:vertical}
 .auth-form input:focus,.auth-form select:focus,.auth-form textarea:focus{border-color:rgba(226,166,83,.45);box-shadow:0 0 0 4px rgba(226,166,83,.07)}
 .form-msg{font:400 11px var(--mono);color:var(--warn);min-height:15px;margin:0}
 .studio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;text-align:left;margin-bottom:16px}
 .upload-form{display:flex;flex-direction:column;gap:12px;text-align:left;border-top:1px solid var(--line-soft);padding-top:16px;margin-bottom:16px}
-.upload-form input[type=text]{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;font-size:16px;outline:none;transition:all .2s}
+.upload-form input[type=text]{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;outline:none;transition:all .2s}
 .upload-form input[type=text]:focus{border-color:rgba(226,166,83,.45);box-shadow:0 0 0 4px rgba(226,166,83,.07)}
 .file-pick{border:1px dashed rgba(238,228,212,.18);border-radius:16px;padding:20px;text-align:center;cursor:pointer;color:var(--muted);font:400 11.5px var(--mono);transition:all .25s;letter-spacing:.04em}
 .file-pick:hover{border-color:rgba(242,205,143,.4);color:var(--text);background:rgba(226,166,83,.04)}
@@ -338,7 +381,7 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 
 /* ============ modals — soft, close, calm ============ */
 .modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
- background:rgba(10,8,7,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .25s ease}
+ background:rgba(10,8,7,.55);backdrop-filter:blur(10px);animation:fade .25s ease}
 .modal-card{width:min(440px,92vw);background:linear-gradient(180deg,#1c1915,#171410);
  border:1px solid var(--line);border-radius:20px;padding:26px;text-align:left;
  box-shadow:0 40px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.03)}
@@ -354,39 +397,20 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ============ lightbox ============ */
-#lightbox{position:fixed;inset:0;z-index:110;background:rgba(8,6,5,.88);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:zoom-out}
+#lightbox{position:fixed;inset:0;z-index:110;background:rgba(8,6,5,.88);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:zoom-out}
 #lightbox img{max-width:90vw;max-height:86vh;border-radius:16px;box-shadow:0 40px 100px rgba(0,0,0,.7)}
 
+@media (max-width:700px){
+  .rate-fab{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;right:10px;gap:0}
+  .rate-fab span{display:none}
+  .rate-fab svg{width:17px;height:17px}
+}
 @media(max-width:560px){
   .screen{padding:18px}
-  .screen--chat{padding:0 0 40px}
-  .hero{gap:4px}
-  .masthead{flex-direction:row;justify-content:space-between;align-items:baseline;gap:8px}
-  .mh-brand{font-size:15px}
-  .masthead{padding:5px 2px}
-  .mh-line{font-size:9.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .online-strip{font-size:9px;margin:0}
-  .store-title{font-size:20px;line-height:1.0}
-  .artist-search input{padding:10px 14px;font-size:16px}
-  .cover-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-  .cover-cell{gap:2px;min-width:0}
-  .cell-name{font-size:10px}
-  .cell-genre{display:none}
-  .cover-letter{font-size:26px}
-  .mood-label{margin:4px 0 -5px;font-size:10px}
-  .mood-row{gap:2px 16px;padding:6px 2px}
-  .mood-row .pill{font-size:12px;padding:1px 0}
-  .fav-chips{gap:6px}
-  .fav-chip{font-size:11px;padding:4px 4px 4px 7px;gap:6px}
-  .chip-ava{width:20px;height:20px}
-  .gate{padding:7px 10px 6px;gap:8px;font-size:11px;line-height:1.45;border-radius:4px}
-  .geo-note{font-size:10px;margin-top:2px}
-  #landing.screen{padding-bottom:128px}
-  .cta-dock{padding:8px 16px 7px}
-  .chat-head{padding:10px 14px;gap:8px}
-  .channel{max-width:120px}
-  .nowplaying{max-width:150px}
-  .meta{font-size:9.5px}
+  .cover-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .masthead{flex-direction:column;gap:4px}
+  .cta-dock{padding:10px 18px 9px}
+  .fb-star svg{width:27px;height:27px}
   .m{max-width:85%}
   .sig{display:none}
   .foot{flex-direction:column;gap:4px}
@@ -399,6 +423,19 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
   #noteField{display:none}
   #interference .tear{display:none}
 }
+/* keep the 40px equalizer strip clear under the typing box */
+.screen.screen--chat{position:fixed;inset:0 0 40px 0;padding:0}
+.screen.screen--chat[hidden]{display:none}
+#messages{flex:1 1 0;min-height:0;overflow-y:auto}
+body.screen-chat .rate-fab{bottom:104px}
+/* the song plays behind the chat; only a small "now playing" line is shown */
+.nowplaying{max-width:100%}
+.nowplaying a,.nowplaying button{color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;overflow:hidden;text-overflow:ellipsis}
+#compose #nextBtn{flex:0 0 auto;width:auto;min-width:0;margin:0;padding-left:14px;padding-right:14px}
+#compose input{flex:1 1 0;width:0;min-width:0}
+#compose button[type="submit"]{flex:0 0 auto;width:auto;margin:0}
+.screen--chat #compose{width:min(380px,100%);align-self:center;box-sizing:border-box;gap:8px;padding-left:10px;padding-right:10px}
+.rate-fab[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -406,6 +443,43 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
 <div id="grain" aria-hidden="true"></div>
 <div id="eqBars" class="eqbars" aria-hidden="true"></div>
 
+<!-- RATE FREQ — fixed bottom-right, above the dock + EQ strip; covers nothing interactive -->
+<button id="rateFab" class="rate-fab" type="button" aria-haspopup="dialog" aria-controls="feedbackBox" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+  <span>Rate freq</span>
+</button>
+<div id="feedbackBox" class="feedback-box" role="dialog" aria-labelledby="fbTitle" hidden>
+  <div class="fb-head">
+    <p id="fbTitle" class="fb-title">Rate freq</p>
+    <button id="fbCloseTop" class="fb-x" type="button" aria-label="Close">
+      <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div id="fbForm" class="fb-form">
+    <div class="fb-stars" role="radiogroup" aria-label="Your rating, 1 to 5 stars">
+      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="1" aria-label="1 star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
+      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="2" aria-label="2 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
+      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="3" aria-label="3 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
+      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="4" aria-label="4 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
+      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="5" aria-label="5 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
+    </div>
+    <textarea id="fbComment" rows="3" maxlength="300" placeholder="Tell us what you think… (optional)" aria-label="Comment, optional — 300 characters max"></textarea>
+    <p id="fbError" class="fb-error" role="alert" hidden></p>
+    <div class="fb-foot">
+      <span id="fbCount" class="fb-count">0 / 300</span>
+      <div class="fb-actions">
+        <button id="fbClose" class="ghost small" type="button">Close</button>
+        <button id="fbSend" class="cta small" type="button" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+  <div id="fbThanks" class="fb-thanks" hidden>
+    <span class="fb-tick" aria-hidden="true"><svg viewBox="0 0 14 14" width="16" height="16"><polyline points="2.3 7.6 5.7 11 11.7 3.6" fill="none" stroke="#fdf8ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <p class="fb-thanks-title">Thanks for the feedback!</p>
+    <p class="fb-thanks-sub">we read every note.</p>
+    <button id="fbDone" class="cta small" type="button">Close</button>
+  </div>
+</div>
 <div id="interference" aria-hidden="true" hidden><div class="tear"></div></div>
 
 <!-- LANDING -->
@@ -564,10 +638,9 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
       <span id="meta" class="meta">0:00 · 0 msg</span>
     </div>
     <div class="head-right">
-      <button id="muteBtn" class="ghost icon small" title="toggle sound" aria-label="toggle sound"></button>
+      <button id="muteBtn" class="ghost icon small" title="mute or unmute" aria-label="mute or unmute"></button>
       <button id="reportBtn" class="ghost small">report</button>
       <button id="blockBtn" class="ghost small">block</button>
-      <button id="nextBtn" class="cta small" title="find a new stranger">next</button>
     </div>
   </header>
 
@@ -576,7 +649,7 @@ body.interfering .compose{animation:dialSlip .8s var(--ease)}
   <div id="messages" role="log" aria-live="polite"></div>
 
   <form id="compose" class="compose">
-    <button type="button" id="skipBtn" class="ghost small" title="skip this stranger and find a new one" aria-label="Skip this stranger and find a new one">skip</button>
+    <button type="button" id="nextBtn" class="cta small" title="find a new stranger">next</button>
     <input id="input" maxlength="500" autocomplete="off" placeholder="type your transmission…" aria-label="message">
     <button type="submit" class="cta small">send</button>
   </form>
@@ -683,6 +756,66 @@ const EQBars = (() => {
                     setPaused };
   paint('idle');
   return window.freqEQ;
+})();
+
+/* ============ song — 30s iTunes preview, looping behind the chat ============ */
+const Song = (() => {
+  const audio = new Audio();
+  let turn = 0, unlocked = false, queue = [], at = 0, failed = 0;
+  const eq = (fn, arg) => { if (window.freqEQ) window.freqEQ[fn](arg); };
+  audio.addEventListener('playing', () => eq('live'));
+  audio.addEventListener('pause', () => { if (!$('nowPlaying').hidden) eq('setPaused', true); });
+  // phones only allow sound after a tap: play a tiny silent clip on "Find someone"
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    audio.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+    audio.play().catch(() => {});
+  }
+  function show(el) { const box = $('nowPlayingText'); box.textContent = ''; box.append(el); }
+  function stop() {
+    turn++;
+    queue = [];
+    audio.pause();
+    audio.removeAttribute('src');
+    eq('idle');
+  }
+  function play() {
+    const mine = turn, song = queue[at];
+    const link = document.createElement('a');
+    link.href = song.link || '#'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = song.title + ' · Apple Music';
+    show(link);
+    audio.src = song.preview;
+    audio.play().catch((e) => {
+      if (mine !== turn || e.name !== 'NotAllowedError') return;
+      const tap = document.createElement('button');
+      tap.type = 'button'; tap.textContent = 'tap to play ' + song.title;
+      tap.addEventListener('click', () => audio.play().then(() => show(link)).catch(() => {}));
+      show(tap);
+    });
+  }
+  // when a preview finishes (or won't load), move to the next one; wrap at the end
+  function next() { if (queue.length) { at = (at + 1) % queue.length; play(); } }
+  audio.addEventListener('ended', () => { failed = 0; next(); });
+  audio.addEventListener('error', () => { if (queue.length && ++failed < queue.length) next(); });
+  function start(who, muted) {
+    stop();
+    const mine = turn;
+    audio.muted = !!muted;
+    if (!who) return show('no shared artist');
+    show('finding a song…');
+    fetch('/api/song?id=' + encodeURIComponent(who.id || '') + '&artist=' + encodeURIComponent(who.artist))
+      .then((r) => r.json())
+      .then(({ songs }) => {
+        if (mine !== turn) return;
+        if (!songs || !songs.length) return show('no song available');
+        queue = songs; at = 0; failed = 0;
+        play();
+      })
+      .catch(() => { if (mine === turn) show('no song available'); });
+  }
+  return { start, stop, unlock, setMuted: (m) => { audio.muted = !!m; } };
 })();
 
 /* ============ audio — synthesized, no files ============ */
@@ -874,6 +1007,10 @@ const Freq = (() => {
 /* ============ helpers ============ */
 function show(name) {
   for (const k of SCREENS) $(k).hidden = (k !== name);
+  document.body.classList.toggle('screen-chat', name === 'chat');
+  // rating lives on the home screen only, never over a chat
+  $('rateFab').hidden = name !== 'landing';
+  if (name !== 'landing') { $('feedbackBox').hidden = true; $('rateFab').setAttribute('aria-expanded', 'false'); }
 }
 
 function pushStatus(text, cls) {
@@ -1074,15 +1211,11 @@ function openChat(data) {
   if (data && data.vibe) typeSys('shared frequency: ' + data.vibe, 'sys');
   if (data && data.icebreaker) addPrompt(data.icebreaker);
   const shared = data && Array.isArray(data.sharedArtists) ? data.sharedArtists : [];
-  const station = shared.length
-    ? shared.join(' & ')
-    : STATION_TRACKS[Math.abs(Math.floor((channel || 88) * 10)) % STATION_TRACKS.length];
-  $('nowPlayingText').textContent = 'on air · ' + station;
   $('nowPlaying').hidden = false;
   AudioFX.init();
-  AudioFX.music.start(shared.length ? shared[0] : 'station:' + channel.toFixed(1));
-  if (window.freqEQ) EQBars.live();
-  if (shared.length) typeSys('you both love ' + shared.join(' & ') + ' — pressing play…', 'sys gold');
+  if (directSession) $('nowPlaying').hidden = true;
+  else Song.start(data && data.song, AudioFX.muted);
+  if (shared.length) typeSys('you both love ' + shared.join(' & '), 'sys gold');
   startNotes();
   document.title = directSession && peer ? '● live · ' + peer.slice(0, 24) : '● live · ' + channel.toFixed(1) + ' MHz';
   scheduleInterference();
@@ -1094,6 +1227,7 @@ function endChat(title, stats, note, hold, after) {
   clearInterference();
   stopNotes();
   AudioFX.music.stop();
+  Song.stop();
   if (window.freqEQ) EQBars.idle();
   $('nowPlaying').hidden = true;
   $('countryBanner').hidden = true;
@@ -1106,6 +1240,88 @@ function endChat(title, stats, note, hold, after) {
   document.title = '○ scanning · freq';
   setTimeout(() => { if (state === 'ended') { $('ended').hidden = true; (after || goTuning)(); } }, hold);
 }
+
+/* ============ rate freq — visitor feedback ============ */
+(() => {
+  const fab = $('rateFab'), box = $('feedbackBox');
+  if (!fab || !box) return;
+  const form = $('fbForm'), thanks = $('fbThanks');
+  const stars = [...box.querySelectorAll('.fb-star')];
+  const comment = $('fbComment'), count = $('fbCount');
+  const send = $('fbSend'), error = $('fbError');
+  let selected = 0, hovered = 0, sending = false;
+
+  function paint() {
+    const active = hovered || selected;
+    stars.forEach((s, i) => {
+      const on = i < active;
+      s.classList.toggle('on', on);
+      s.setAttribute('aria-checked', String(selected === i + 1));
+    });
+  }
+  stars.forEach((s, i) => {
+    const preview = () => { hovered = i + 1; paint(); };
+    s.addEventListener('click', () => {
+      selected = i + 1;
+      if (!sending) send.disabled = false;
+      paint();
+    });
+    s.addEventListener('mouseenter', preview);
+    s.addEventListener('mouseleave', () => { hovered = 0; paint(); });
+  });
+  comment.addEventListener('input', () => { count.textContent = comment.value.length + ' / 300'; });
+
+  function open() {
+    box.hidden = false;
+    fab.setAttribute('aria-expanded', 'true');
+    (stars.find((s) => +s.dataset.value === selected) || stars[0]).focus();
+  }
+  function close() {
+    box.hidden = true;
+    fab.setAttribute('aria-expanded', 'false');
+    fab.focus();
+  }
+  fab.addEventListener('click', () => { box.hidden ? open() : close(); });
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (box.hidden) return;
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest('#feedbackBox') || e.target.closest('#rateFab')) return;
+    close();
+  });
+  $('fbClose').addEventListener('click', close);
+  $('fbCloseTop').addEventListener('click', close);
+  $('fbDone').addEventListener('click', close);
+
+  send.addEventListener('click', async () => {
+    if (!selected || sending) return;
+    sending = true;
+    send.disabled = true;
+    send.textContent = 'Sending…';
+    error.hidden = true;
+    try {
+      const r = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: selected, comment: comment.value.trim().slice(0, 300) }),
+      });
+      if (r.ok) { form.hidden = true; thanks.hidden = false; $('fbDone').focus(); return; }
+      const d = await r.json().catch(() => ({}));
+      error.textContent = r.status === 429
+        ? (d.error || 'You sent a few notes already — thank you! Try again tomorrow.')
+        : (d.error || 'Couldn’t send — try again in a moment.');
+      error.hidden = false;
+    } catch (e) {
+      error.textContent = 'Couldn’t send — check your connection and try again.';
+      error.hidden = false;
+    }
+    sending = false;
+    send.disabled = false;
+    send.textContent = 'Send';
+  });
+})();
 
 /* ============ landing ============ */
 
@@ -1522,6 +1738,7 @@ refreshStart();
 $('ageCheck').addEventListener('change', refreshStart);
 
 $('startBtn').addEventListener('click', () => {
+  Song.unlock();
   AudioFX.init();
   state = 'tuning';
   $('nowPlaying').hidden = true;
@@ -1543,6 +1760,7 @@ $('cancelBtn').addEventListener('click', () => {
   clearInterference();
   stopNotes();
   AudioFX.music.stop();
+  Song.stop();
   if (window.freqEQ) EQBars.idle();
   $('nowPlaying').hidden = true;
   $('countryBanner').hidden = true;
@@ -1892,9 +2110,7 @@ $('input').addEventListener('input', () => {
   typeT = setTimeout(() => socket.emit('typing', false), 1600);
 });
 
-const doNext = () => { if (state === 'chat') socket.emit('next'); };
-$('nextBtn').addEventListener('click', doNext);
-$('skipBtn').addEventListener('click', doNext);
+$('nextBtn').addEventListener('click', () => { if (state === 'chat') socket.emit('next'); });
 $('blockBtn').addEventListener('click', () => { if (state === 'chat') socket.emit('block'); });
 
 /* report modal */
@@ -1931,7 +2147,7 @@ function renderMute() {
   $('muteBtn').innerHTML = AudioFX.muted ? IC_OFF : IC_ON;
   const f = $('noteField'); if (f) f.classList.toggle('quiet', !!AudioFX.muted);
 }
-$('muteBtn').addEventListener('click', () => { AudioFX.setMuted(!AudioFX.muted); renderMute(); if (window.freqEQ) EQBars.setPaused(AudioFX.muted); });
+$('muteBtn').addEventListener('click', () => { AudioFX.setMuted(!AudioFX.muted); Song.setMuted(AudioFX.muted); renderMute(); });
 renderMute();
 
 document.addEventListener('keydown', (e) => {
@@ -2076,6 +2292,7 @@ socket.on('disconnect', () => {
   clearInterference();
   stopNotes();
   AudioFX.music.stop();
+  Song.stop();
   $('nowPlaying').hidden = true;
   $('countryBanner').hidden = true;
   if (state === 'landing') return;
