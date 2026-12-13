@@ -456,7 +456,7 @@ body.screen-chat .rate-fab{bottom:104px}
   #landing .mood-label{margin:2px 0 0}
   #landing .mood-row{gap:2px 10px;padding:4px 0;margin:0;justify-content:flex-start}
   #landing .mood-row .pill{font-size:13px;padding:3px 0}
-  #landing .gate{padding:8px 52px 8px 10px;font-size:11px;line-height:1.4}
+  #landing .gate{padding:8px 10px;font-size:11px;line-height:1.4}
   .cta-dock{padding:6px 14px 5px;bottom:28px}
   .cta-dock .cta{padding:12px}
   #landing.screen{bottom:28px}
@@ -484,42 +484,6 @@ body.screen-chat .rate-fab{bottom:104px}
 <div id="eqBars" class="eqbars" aria-hidden="true"></div>
 
 <!-- RATE FREQ — fixed bottom-right, above the dock + EQ strip; covers nothing interactive -->
-<button id="rateFab" class="rate-fab" type="button" aria-haspopup="dialog" aria-controls="feedbackBox" aria-expanded="false">
-  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-  <span>Rate freq</span>
-</button>
-<div id="feedbackBox" class="feedback-box" role="dialog" aria-labelledby="fbTitle" hidden>
-  <div class="fb-head">
-    <p id="fbTitle" class="fb-title">Rate freq</p>
-    <button id="fbCloseTop" class="fb-x" type="button" aria-label="Close">
-      <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    </button>
-  </div>
-  <div id="fbForm" class="fb-form">
-    <div class="fb-stars" role="radiogroup" aria-label="Your rating, 1 to 5 stars">
-      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="1" aria-label="1 star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
-      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="2" aria-label="2 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
-      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="3" aria-label="3 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
-      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="4" aria-label="4 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
-      <button class="fb-star" type="button" role="radio" aria-checked="false" data-value="5" aria-label="5 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.68 5.44 6 .87-4.34 4.23 1.02 5.97L12 17.9l-5.36 2.8 1.02-5.97-4.34-4.23 6-.87z"/></svg></button>
-    </div>
-    <textarea id="fbComment" rows="3" maxlength="300" placeholder="Tell us what you think… (optional)" aria-label="Comment, optional — 300 characters max"></textarea>
-    <p id="fbError" class="fb-error" role="alert" hidden></p>
-    <div class="fb-foot">
-      <span id="fbCount" class="fb-count">0 / 300</span>
-      <div class="fb-actions">
-        <button id="fbClose" class="ghost small" type="button">Close</button>
-        <button id="fbSend" class="cta small" type="button" disabled>Send</button>
-      </div>
-    </div>
-  </div>
-  <div id="fbThanks" class="fb-thanks" hidden>
-    <span class="fb-tick" aria-hidden="true"><svg viewBox="0 0 14 14" width="16" height="16"><polyline points="2.3 7.6 5.7 11 11.7 3.6" fill="none" stroke="#fdf8ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <p class="fb-thanks-title">Thanks for the feedback!</p>
-    <p class="fb-thanks-sub">we read every note.</p>
-    <button id="fbDone" class="cta small" type="button">Close</button>
-  </div>
-</div>
 <div id="interference" aria-hidden="true" hidden><div class="tear"></div></div>
 
 <!-- LANDING -->
@@ -1057,9 +1021,6 @@ const Freq = (() => {
 function show(name) {
   for (const k of SCREENS) $(k).hidden = (k !== name);
   document.body.classList.toggle('screen-chat', name === 'chat');
-  // rating lives on the home screen only, never over a chat
-  $('rateFab').hidden = name !== 'landing';
-  if (name !== 'landing') { $('feedbackBox').hidden = true; $('rateFab').setAttribute('aria-expanded', 'false'); }
 }
 
 function pushStatus(text, cls) {
@@ -1291,86 +1252,7 @@ function endChat(title, stats, note, hold, after) {
 }
 
 /* ============ rate freq — visitor feedback ============ */
-(() => {
-  const fab = $('rateFab'), box = $('feedbackBox');
-  if (!fab || !box) return;
-  const form = $('fbForm'), thanks = $('fbThanks');
-  const stars = [...box.querySelectorAll('.fb-star')];
-  const comment = $('fbComment'), count = $('fbCount');
-  const send = $('fbSend'), error = $('fbError');
-  let selected = 0, hovered = 0, sending = false;
 
-  function paint() {
-    const active = hovered || selected;
-    stars.forEach((s, i) => {
-      const on = i < active;
-      s.classList.toggle('on', on);
-      s.setAttribute('aria-checked', String(selected === i + 1));
-    });
-  }
-  stars.forEach((s, i) => {
-    const preview = () => { hovered = i + 1; paint(); };
-    s.addEventListener('click', () => {
-      selected = i + 1;
-      if (!sending) send.disabled = false;
-      paint();
-    });
-    s.addEventListener('mouseenter', preview);
-    s.addEventListener('mouseleave', () => { hovered = 0; paint(); });
-  });
-  comment.addEventListener('input', () => { count.textContent = comment.value.length + ' / 300'; });
-
-  function open() {
-    box.hidden = false;
-    fab.setAttribute('aria-expanded', 'true');
-    (stars.find((s) => +s.dataset.value === selected) || stars[0]).focus();
-  }
-  function close() {
-    box.hidden = true;
-    fab.setAttribute('aria-expanded', 'false');
-    fab.focus();
-  }
-  fab.addEventListener('click', () => { box.hidden ? open() : close(); });
-  box.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
-  });
-  document.addEventListener('pointerdown', (e) => {
-    if (box.hidden) return;
-    if (!(e.target instanceof Element)) return;
-    if (e.target.closest('#feedbackBox') || e.target.closest('#rateFab')) return;
-    close();
-  });
-  $('fbClose').addEventListener('click', close);
-  $('fbCloseTop').addEventListener('click', close);
-  $('fbDone').addEventListener('click', close);
-
-  send.addEventListener('click', async () => {
-    if (!selected || sending) return;
-    sending = true;
-    send.disabled = true;
-    send.textContent = 'Sending…';
-    error.hidden = true;
-    try {
-      const r = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating: selected, comment: comment.value.trim().slice(0, 300) }),
-      });
-      if (r.ok) { form.hidden = true; thanks.hidden = false; $('fbDone').focus(); return; }
-      const d = await r.json().catch(() => ({}));
-      error.textContent = r.status === 429
-        ? (d.error || 'You sent a few notes already — thank you! Try again tomorrow.')
-        : (d.error || 'Couldn’t send — try again in a moment.');
-      error.hidden = false;
-    } catch (e) {
-      error.textContent = 'Couldn’t send — check your connection and try again.';
-      error.hidden = false;
-    }
-    sending = false;
-    send.disabled = false;
-    send.textContent = 'Send';
-  });
-})();
 
 /* ============ landing ============ */
 
