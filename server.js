@@ -667,11 +667,12 @@ function cleanCountry(c) {
   return /^[\p{L}\p{M} .'\-]+$/u.test(t) ? t : null;
 }
 
-/* Whose song both users get: the first shared artist. The client then asks
-   /api/song, which answers both with the same cached preview. */
-function songFor(shared) {
-  const f = shared[0];
-  return f ? { id: f.id || null, artist: f.name } : null;
+/* Whose songs both users hear. A shared artist: just theirs. Otherwise each
+   person's first pick, so the client can take turns between the two. Both get
+   the same list in the same order. */
+function songFor(a, b, shared) {
+  const picks = shared.length ? [shared[0]] : [a.favorites?.[0], b.favorites?.[0]].filter(Boolean);
+  return { artists: picks.map((f) => ({ id: f.id || null, artist: f.name })) };
 }
 
 function pair(a, b) {
@@ -687,7 +688,7 @@ function pair(a, b) {
     : ICEBREAKERS[Math.floor(Math.random() * ICEBREAKERS.length)];
   const identity = makeIdentity();
   const shared = a.vibe && a.vibe === b.vibe ? a.vibe : null;
-  const payload = { ...identity, vibe: shared, sharedArtists: sharedArtists.map((f) => f.name), song: songFor(sharedArtists) };
+  const payload = { ...identity, vibe: shared, sharedArtists: sharedArtists.map((f) => f.name), song: songFor(a, b, sharedArtists) };
   a.emit('matched', { icebreaker, ...payload, peerCountry: b.country || null });
   b.emit('matched', { icebreaker, ...payload, peerCountry: a.country || null });
 }
@@ -840,6 +841,16 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
+  // A bad message from one visitor must never take the site down for everyone.
+  const listen = socket.on.bind(socket);
+  socket.on = (event, handler) => listen(event, (...args) => {
+    const fail = (e) => console.error('[socket ' + event + ']', e && e.message ? e.message : e);
+    try {
+      const out = handler(...args);
+      if (out && typeof out.catch === 'function') out.catch(fail);
+    } catch (e) { fail(e); }
+  });
+
   onlineVisitors.set(socket.visitorId, (onlineVisitors.get(socket.visitorId) || 0) + 1);
   broadcastOnline();
 
@@ -917,7 +928,8 @@ io.on('connection', (socket) => {
     if (partner) partner.emit('peer-typing', { isTyping });
   });
 
-  socket.on('report', ({ reason, note } = {}) => {
+  socket.on('report', (data) => {
+    const { reason, note } = data || {};
     const partner = partners.get(socket.id);
     if (!partner) return;
     const buf = reportBuffers.get(rooms.get(socket.id)) || [];
@@ -943,7 +955,8 @@ io.on('connection', (socket) => {
   });
 
   /* --- direct artist sessions (tune-in) --- */
-  socket.on('tune-in', ({ artistId } = {}) => {
+  socket.on('tune-in', (data) => {
+    const { artistId } = data || {};
     if (typeof artistId !== 'string') return;
     if (socket.artist && socket.artist.id === artistId) return; // no tuning into yourself
     const artist = store.getArtistById(artistId);
@@ -965,7 +978,8 @@ io.on('connection', (socket) => {
     for (const t of targets) t.emit('tune-request', { requestId, visitorAlias });
   });
 
-  socket.on('tune-response', ({ requestId, accept } = {}) => {
+  socket.on('tune-response', (data) => {
+    const { requestId, accept } = data || {};
     const pending = pendingTune.get(requestId);
     if (!pending) return;
     if (!socket.artist || socket.artist.id !== pending.artistId) return; // not this artist's call
