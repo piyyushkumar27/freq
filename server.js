@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const { Server } = require('socket.io');
 const store = require('./lib/store');
+const feedback = require('./lib/feedback');
 const geoip = require('geoip-lite');
 
 store.load();
@@ -284,6 +285,55 @@ app.get('/api/itunes-search', async (req, res) => {
   }
 });
 
+/* Up to 10 30-second iTunes previews for an artist. Cached, so both people in a
+   chat hear the same tracks in the same order. Prefers the title listed in lib/famous-artists.json. */
+const songCache = new Map();
+const SONG_TTL = 60 * 60 * 1000;
+async function findSong(id, name) {
+  const famous = FAMOUS_ARTISTS.find((x) => (id && x.id === id) || x.name.toLowerCase() === name.toLowerCase());
+  const artistId = /^\d{1,15}$/.test(id) ? id : (famous && famous.id);
+  const url = artistId
+    ? 'https://itunes.apple.com/lookup?id=' + artistId + '&entity=song&limit=50'
+    : 'https://itunes.apple.com/search?media=music&entity=song&attribute=artistTerm&limit=25&term=' + encodeURIComponent(name);
+  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error('itunes responded ' + r.status);
+  const data = await r.json();
+  const tracks = (data.results || []).filter((t) => t && t.previewUrl && t.trackName &&
+    (artistId || String(t.artistName).toLowerCase() === name.toLowerCase()));
+  const wanted = famous && famous.song ? famous.song.toLowerCase() : null;
+  // the listed title first, then the rest; the same song is often on several albums
+  if (wanted) tracks.sort((a, b) => b.trackName.toLowerCase().startsWith(wanted) - a.trackName.toLowerCase().startsWith(wanted));
+  const seen = new Set();
+  const songs = [];
+  for (const t of tracks) {
+    const key = t.trackName.toLowerCase().split(' (')[0];
+    if (seen.has(key)) continue;
+    seen.add(key);
+    songs.push({ title: String(t.trackName).slice(0, 80), preview: t.previewUrl, link: t.trackViewUrl || null });
+    if (songs.length >= 10) break;
+  }
+  return songs;
+}
+app.get('/api/song', async (req, res) => {
+  const id = String(req.query.id || '').slice(0, 32);
+  const name = String(req.query.artist || '').trim().slice(0, 40);
+  if (!name) return res.json({ songs: [] });
+  const key = id || name.toLowerCase();
+  let hit = songCache.get(key);
+  if (!hit || Date.now() - hit.at > SONG_TTL) {
+    if (songCache.size >= 300) songCache.delete(songCache.keys().next().value);
+    hit = { at: Date.now(), song: findSong(id, name) };
+    songCache.set(key, hit);
+  }
+  try {
+    res.json({ songs: await hit.song });
+  } catch (e) {
+    songCache.delete(key);
+    console.error('[itunes-song]', e && e.message ? e.message : e);
+    res.json({ songs: [] });
+  }
+});
+
 function onlineArtistIds() {
   const ids = new Set();
   for (const s of io.sockets.sockets.values()) if (s.artist) ids.add(s.artist.id);
@@ -444,6 +494,143 @@ app.delete('/api/admin/reports/:id', (req, res) => {
   res.json({ ok: store.dismissReport(req.params.id) });
 });
 
+/* ---------- Visitor feedback ("Rate freq") ----------
+   POST /api/feedback — { rating: 1-5, comment?: string ≤ 300 }
+   Stored in data/feedback.json (survives restarts). Entries hold ONLY
+   rating, comment and date. Repeat submissions are limited per IP and globally. */
+const FEEDBACK_LIMIT = 3;            // per IP…
+const FEEDBACK_WINDOW = 24 * 3600 * 1000;  // …rolling 24h — generous for real humans
+const FEEDBACK_DAILY_CAP = 200;      // global submissions per rolling 24h
+const feedbackHits = new Map();      // ip -> [timestamps] (RAM only, resets on restart)
+const feedbackGlobal = [];           // timestamps of all submissions in the window
+
+function feedbackRateOk(ip) {
+  const now = Date.now();
+  const hits = (feedbackHits.get(ip) || []).filter((t) => now - t < FEEDBACK_WINDOW);
+  const globalHits = feedbackGlobal.filter((t) => now - t < FEEDBACK_WINDOW);
+  if (globalHits.length >= FEEDBACK_DAILY_CAP) return 'cap';
+  if (hits.length >= FEEDBACK_LIMIT) return 'ip';
+  hits.push(now); globalHits.push(now);
+  feedbackHits.set(ip, hits);
+  feedbackGlobal.length = 0; feedbackGlobal.push(...globalHits);
+  return true;
+}
+
+app.post('/api/feedback', (req, res) => {
+  const body = req.body || {};
+  const rating = Number(body.rating);
+  const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 300) : '';
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'pick 1 to 5 stars' });
+  }
+  const ip = req.ip || 'unknown';
+  const ok = feedbackRateOk(ip);
+  if (ok !== true) {
+    return res.status(429).json({ error: ok === 'cap'
+      ? 'feedback inbox is full today — try again tomorrow'
+      : 'you already sent a few notes — thank you! try again tomorrow' });
+  }
+  const entry = feedback.add({ rating, comment });
+  if (!entry) return res.status(503).json({ error: 'could not save your note — try again' });
+  res.status(201).json({ ok: true });
+});
+
+/* Feedback inbox — password-protected page (FREQ_ADMIN_PASSWORD).
+   Disabled and silenced until the env var is set. Basic auth, any username works. */
+function feedbackAdminOk(req) {
+  const pass = process.env.FREQ_ADMIN_PASSWORD;
+  if (!pass) return null; // not configured
+  const h = req.headers.authorization || '';
+  const m = /^Basic\s+([A-Za-z0-9+/=]+)$/.exec(h);
+  if (!m) return false;
+  let decoded = '';
+  try { decoded = Buffer.from(m[1], 'base64').toString('utf8'); } catch { return false; }
+  const i = decoded.indexOf(':');
+  const provided = i === -1 ? decoded : decoded.slice(i + 1);
+  const a = crypto.createHash('sha256').update(provided).digest();
+  const b = crypto.createHash('sha256').update(String(pass)).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+app.get('/admin/feedback', (req, res) => {
+  const pass = process.env.FREQ_ADMIN_PASSWORD;
+  res.set('Cache-Control', 'no-store');
+  if (!pass) {
+    return res.status(503).type('html').send(
+      '<!doctype html><meta charset="utf-8"><title>feedback inbox</title>' +
+      '<body style="font-family:Georgia,serif;background:#f5f0e6;color:#171310;padding:48px;max-width:560px;margin:auto">' +
+      '<h1 style="font-size:22px">Feedback inbox is not configured</h1>' +
+      '<p>Set <code>FREQ_ADMIN_PASSWORD</code> on the server and restart. ' +
+      'Then visit this page and sign in with any username and that password.</p></body>');
+  }
+  if (!feedbackAdminOk(req)) {
+    res.set('WWW-Authenticate', 'Basic realm="freq feedback", charset="UTF-8"');
+    return res.status(401).type('html').send(
+      '<!doctype html><meta charset="utf-8"><title>feedback inbox</title>' +
+      '<body style="font-family:Georgia,serif;background:#f5f0e6;color:#171310;padding:48px">' +
+      '<h1 style="font-size:22px">Sign-in required</h1><p>Use any username and the configured password.</p></body>');
+  }
+  const entries = feedback.all().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const { total, average, dist } = feedback.stats();
+  const maxBar = Math.max(1, ...dist);
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+  const bars = dist.map((n, i) => {
+    const star = i + 1, pct = Math.round((n / maxBar) * 100);
+    return `<div class="drow"><span class="dstar">${star}★</span><span class="dbar"><span style="width:${pct}%"></span></span><span class="dnum">${n}</span></div>`;
+  }).reverse().join('');
+  const rows = entries.map((e) => {
+    const d = new Date(e.date);
+    const when = isNaN(d) ? esc(e.date) : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    return `<article class="note"><div class="note-meta"><span class="note-stars">${stars(e.rating)}</span><time>${esc(when)}</time></div>` +
+      (e.comment ? `<p class="note-body">${esc(e.comment)}</p>` : '<p class="note-body note-empty">no comment</p>') +
+      '</article>';
+  }).join('');
+  res.type('html').send(`<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>freq — feedback inbox</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f5f0e6'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23cf3a1c'>f</text></svg>">
+<style>
+:root{--bg:#f5f0e6;--panel:#fffdf6;--ink:#171310;--muted:#4e483f;--line:#d8d2c2;--tomato:#cf3a1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.6 Inter,system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px}
+h1{font:400 30px/1.05 Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;letter-spacing:.01em;text-transform:uppercase;margin:0}
+.sub{color:var(--muted);margin:2px 0 18px;font-size:12.5px}
+.tiles{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+.tile{background:var(--panel);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;min-width:110px}
+.tile b{display:block;font:400 26px/1.1 Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif}
+.tile span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dist{background:var(--panel);border:1.5px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:18px}
+.drow{display:flex;align-items:center;gap:10px;margin:3px 0}
+.dstar{width:26px;font-size:12px;color:var(--muted);text-align:right}
+.dbar{flex:1;height:12px;background:#ece7d9;border-radius:2px;overflow:hidden}
+.dbar span{display:block;height:100%;background:var(--tomato);border-radius:2px}
+.dnum{width:26px;font-size:11px;color:var(--muted)}
+.note{background:var(--panel);border:1.5px solid var(--line);border-radius:4px;padding:12px 14px;margin:0 0 10px}
+.note-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.note-stars{color:var(--tomato);letter-spacing:2px;font-size:14px}
+.note-meta time{font-size:11px;color:var(--muted)}
+.note-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-empty{color:#8b8574;font-style:italic}
+.empty{background:var(--panel);border:1.5px dashed var(--line);border-radius:4px;padding:28px;text-align:center;color:var(--muted)}
+</style></head><body>
+<div class="wrap">
+  <h1>Feedback inbox</h1>
+  <p class="sub">what listeners are telling freq — newest first. Only rating, comment and date are stored.</p>
+  <div class="tiles">
+    <div class="tile"><b>${total}</b><span>total notes</span></div>
+    <div class="tile"><b>${average ? average.toFixed(1) : '—'}</b><span>avg stars</span></div>
+    <div class="tile"><b>${dist[4]}</b><span>5-star notes</span></div>
+  </div>
+  <div class="dist">${bars}</div>
+  ${rows || '<div class="empty">No feedback yet — be the first to rate freq from the app.</div>'}
+</div>
+</body></html>`);
+});
+
 /* ---------- In-memory chat state ---------- */
 let waiting = [];                 // sockets looking for a partner (FIFO)
 const partners = new Map();       // socket.id -> partner socket
@@ -471,6 +658,13 @@ function cleanCountry(c) {
   return /^[\p{L}\p{M} .'\-]+$/u.test(t) ? t : null;
 }
 
+/* Whose song both users get: the first shared artist. The client then asks
+   /api/song, which answers both with the same cached preview. */
+function songFor(shared) {
+  const f = shared[0];
+  return f ? { id: f.id || null, artist: f.name } : null;
+}
+
 function pair(a, b) {
   partners.set(a.id, b);
   partners.set(b.id, a);
@@ -484,7 +678,7 @@ function pair(a, b) {
     : ICEBREAKERS[Math.floor(Math.random() * ICEBREAKERS.length)];
   const identity = makeIdentity();
   const shared = a.vibe && a.vibe === b.vibe ? a.vibe : null;
-  const payload = { ...identity, vibe: shared, sharedArtists: sharedArtists.map((f) => f.name) };
+  const payload = { ...identity, vibe: shared, sharedArtists: sharedArtists.map((f) => f.name), song: songFor(sharedArtists) };
   a.emit('matched', { icebreaker, ...payload, peerCountry: b.country || null });
   b.emit('matched', { icebreaker, ...payload, peerCountry: a.country || null });
 }
